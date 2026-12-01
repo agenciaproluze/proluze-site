@@ -203,12 +203,12 @@ footer{padding:32px var(--pad);display:flex;justify-content:space-between;flex-w
   </div>
   <!-- Para colocar um vídeo: adicione data-src="videos/arquivo.mp4" no card -->
   <div class="reel">
-    <article class="vid" data-src="videos/v1.mp4"><div class="play"></div><h3>Vídeo 01</h3><span>Social media</span></article>
-    <article class="vid" data-src="videos/v2.mp4"><div class="play"></div><h3>Vídeo 02</h3><span>Anúncio</span></article>
-    <article class="vid" data-src="videos/v3.mp4"><div class="play"></div><h3>Vídeo 03</h3><span>Institucional</span></article>
-    <article class="vid" data-src="videos/v4.mp4"><div class="play"></div><h3>Vídeo 04</h3><span>Social media</span></article>
-    <article class="vid" data-src="videos/v5.mp4"><div class="play"></div><h3>Vídeo 05</h3><span>Anúncio</span></article>
-    <article class="vid" data-src="videos/v6.mp4"><div class="play"></div><h3>Vídeo 06</h3><span>Social media</span></article>
+    <article class="vid" data-src="videos/v1.mp4" data-poster="videos/p1.jpg"><div class="play"></div><h3>Vídeo 01</h3><span>Social media</span></article>
+    <article class="vid" data-src="videos/v2.mp4" data-poster="videos/p2.jpg"><div class="play"></div><h3>Vídeo 02</h3><span>Anúncio</span></article>
+    <article class="vid" data-src="videos/v3.mp4" data-poster="videos/p3.jpg"><div class="play"></div><h3>Vídeo 03</h3><span>Institucional</span></article>
+    <article class="vid" data-src="videos/v4.mp4" data-poster="videos/p4.jpg"><div class="play"></div><h3>Vídeo 04</h3><span>Social media</span></article>
+    <article class="vid" data-src="videos/v5.mp4" data-poster="videos/p5.jpg"><div class="play"></div><h3>Vídeo 05</h3><span>Anúncio</span></article>
+    <article class="vid" data-src="videos/v6.mp4" data-poster="videos/p6.jpg"><div class="play"></div><h3>Vídeo 06</h3><span>Social media</span></article>
   </div>
 </section>
 
@@ -255,13 +255,22 @@ document.querySelectorAll('.rv').forEach(function(el){io.observe(el)});
     document.querySelectorAll('.hero .btn,header .btn').forEach(function(b){b.dataset.tone=tone});
     h.classList.toggle('hide',y>last&&y>120);
     last=y<0?0:y;},{passive:true});})();
-// vídeos: se o card tiver data-src, toca sozinho quando entra na tela
+// vídeos: tocam sozinhos (mudos, em loop) quando entram na tela; toque no vídeo = pausa/play
 document.querySelectorAll('.vid').forEach(function(c){
   var src=c.dataset.src; if(!src) return;
-  var v=document.createElement('video');
-  v.src=src;v.muted=true;v.loop=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');
+  var v=document.createElement('video'),loaded=false,inView=false;
+  v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='none';
+  v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
+  if(c.dataset.poster)v.poster=c.dataset.poster;
   c.prepend(v);c.classList.add('has-video');
-  new IntersectionObserver(function(es){es.forEach(function(e){e.isIntersecting?v.play().catch(function(){}):v.pause()})},{threshold:.4}).observe(c);
+  function load(){if(loaded)return;loaded=true;v.preload='auto';v.src=src;v.load();}
+  function play(){load();var p=v.play();if(p&&p.catch)p.catch(function(){});}
+  v.addEventListener('canplay',function(){if(inView&&v.paused)play();});
+  new IntersectionObserver(function(es){es.forEach(function(e){
+    inView=e.isIntersecting;
+    if(inView)play();else v.pause();
+  })},{threshold:.35,rootMargin:'0px 80px'}).observe(c);
+  c.addEventListener('click',function(){v.paused?play():v.pause();});
 });
 </script>
 </body>
