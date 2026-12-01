@@ -256,22 +256,35 @@ document.querySelectorAll('.rv').forEach(function(el){io.observe(el)});
     h.classList.toggle('hide',y>last&&y>120);
     last=y<0?0:y;},{passive:true});})();
 // vídeos: tocam sozinhos (mudos, em loop) quando entram na tela; toque no vídeo = pausa/play
-document.querySelectorAll('.vid').forEach(function(c){
-  var src=c.dataset.src; if(!src) return;
-  var v=document.createElement('video'),loaded=false,inView=false;
-  v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='none';
-  v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
-  if(c.dataset.poster)v.poster=c.dataset.poster;
-  c.prepend(v);c.classList.add('has-video');
-  function load(){if(loaded)return;loaded=true;v.preload='auto';v.src=src;v.load();}
-  function play(){load();var p=v.play();if(p&&p.catch)p.catch(function(){});}
-  v.addEventListener('canplay',function(){if(inView&&v.paused)play();});
-  new IntersectionObserver(function(es){es.forEach(function(e){
-    inView=e.isIntersecting;
-    if(inView)play();else v.pause();
-  })},{threshold:.35,rootMargin:'0px 80px'}).observe(c);
-  c.addEventListener('click',function(){v.paused?play():v.pause();});
-});
+(function(){
+  var items=[];
+  function tick(){items.forEach(function(o){if(o.inView&&o.v.paused&&!o.manual&&!document.hidden)o.play();});}
+  document.querySelectorAll('.vid').forEach(function(c){
+    var src=c.dataset.src; if(!src) return;
+    var v=document.createElement('video'),loaded=false;
+    var o={v:v,inView:false,manual:false};
+    v.muted=true;v.defaultMuted=true;v.loop=true;v.playsInline=true;v.preload='metadata';
+    v.setAttribute('muted','');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
+    if(c.dataset.poster)v.poster=c.dataset.poster;
+    c.prepend(v);c.classList.add('has-video');
+    o.play=function(){
+      if(!loaded){loaded=true;v.src=src;v.load();}
+      v.autoplay=true;
+      var p=v.play();if(p&&p.catch)p.catch(function(){});
+    };
+    ['loadeddata','canplay'].forEach(function(ev){v.addEventListener(ev,function(){if(o.inView&&v.paused&&!o.manual)o.play();});});
+    new IntersectionObserver(function(es){es.forEach(function(e){
+      o.inView=e.isIntersecting;
+      if(o.inView){o.manual=false;o.play();}else{v.autoplay=false;v.pause();}
+    })},{threshold:.3,rootMargin:'0px 60px'}).observe(c);
+    c.addEventListener('click',function(){
+      if(v.paused){o.manual=false;o.play();}else{o.manual=true;v.pause();}
+    });
+    items.push(o);
+  });
+  setInterval(tick,600);
+  ['touchend','pointerup','scroll'].forEach(function(ev){addEventListener(ev,tick,{passive:true,capture:true});});
+})();
 </script>
 </body>
 </html>
